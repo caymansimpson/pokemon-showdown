@@ -33,6 +33,12 @@ export type ConfigType = InputConfig & {
 /** Map<process flag, config settings for it to turn on> */
 const FLAG_PRESETS = new Map([
 	['--no-security', ['nothrottle', 'noguestsecurity', 'noipchecks']],
+	// AI / training-only flag: don't retain finished battle rooms.
+	// Default retention is 10-40 min (TIMEOUT_EMPTY_DEALLOCATE /
+	// TIMEOUT_INACTIVE_DEALLOCATE in rooms.ts), which accumulates GameRoom
+	// memory in high-throughput RL settings. With this flag, RoomBattle.end()
+	// destroys the room on the next tick after the |win|/|tie| broadcast.
+	['--no-battle-retention', ['nobattleretention']],
 ]);
 
 const processTypes: ProcessType[] = [

@@ -870,7 +870,20 @@ export class RoomBattle extends RoomGame<RoomBattlePlayer> {
 		// reflect any changes that may have been made to the replay's hidden status).
 		if (this.replaySaved || Config.autosavereplays) {
 			const options = Config.autosavereplays === 'private' ? undefined : 'silent';
-			return this.room.uploadReplay(undefined, undefined, options);
+			const uploadPromise = this.room.uploadReplay(undefined, undefined, options);
+			if (Config.nobattleretention) {
+				// Tear down the room once the replay upload settles, so we
+				// don't race with the in-flight async log read.
+				void uploadPromise.then(() => this.room?.destroy(), () => this.room?.destroy());
+			}
+			return uploadPromise;
+		}
+
+		if (Config.nobattleretention) {
+			// AI / training mode: drop the room immediately after end().
+			// Defer to setImmediate so the |win|/|tie| broadcast in
+			// this.room.update() above can flush before deallocation.
+			setImmediate(() => this.room?.destroy());
 		}
 	}
 	async updateLadder(p1score: number, winnerid: ID) {
